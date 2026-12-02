@@ -1,0 +1,193 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lanchonete Express - Pedidos Online</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-danger mb-4 shadow-sm">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">🍔 Lanchonete Express</span>
+            <div id="areaUsuario" class="d-none text-white">
+                <span id="infoUsuario" class="me-3"></span>
+                <button class="btn btn-outline-light btn-sm" onclick="logout()">Sair</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Alerta de Feedback -->
+        <div id="alerta" class="alert d-none" role="alert"></div>
+
+        <!-- TELA 1: LOGIN E CADASTRO -->
+        <div id="telaAuth" class="row justify-content-center">
+            <div class="col-md-5">
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <ul class="nav nav-tabs card-header-tabs" id="authTabs">
+                            <li class="nav-item">
+                                <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabLogin">Entrar</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRegistro">Criar Conta</button>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card-body tab-content">
+                        <!-- Login -->
+                        <div class="tab-pane fade show active" id="tabLogin">
+                            <form id="formLogin">
+                                <div class="mb-3">
+                                    <label class="form-label">E-mail</label>
+                                    <input type="email" id="loginEmail" class="form-control" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Senha</label>
+                                    <input type="password" id="loginSenha" class="form-control" required>
+                                </div>
+                                <button type="submit" class="btn btn-danger w-100">Entrar</button>
+                            </form>
+                        </div>
+
+                        <!-- Registro -->
+                        <div class="tab-pane fade" id="tabRegistro">
+                            <form id="formRegistro">
+                                <div class="mb-3">
+                                    <label class="form-label">Nome</label>
+                                    <input type="text" id="regNome" class="form-control" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">E-mail</label>
+                                    <input type="email" id="regEmail" class="form-control" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Senha</label>
+                                    <input type="password" id="regSenha" class="form-control" required>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100">Cadastrar</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TELA 2: SISTEMA DA LANCHONETE -->
+        <div id="telaPrincipal" class="d-none">
+            <!-- Abas de Navegação -->
+            <ul class="nav nav-pills mb-4" id="menuPrincipal">
+                <li class="nav-item">
+                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#abaCardapio" onclick="carregarCardapio()">🍔 Cardápio</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#abaHistorico" onclick="carregarHistorico()">📜 Histórico de Pedidos</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- ABA 1: CARDÁPIO + FORM ADMIN / CARRINHO CLIENTE -->
+                <div class="tab-pane fade show active" id="abaCardapio">
+                    <div class="row">
+                        <!-- Coluna Esquerda: Formulário do Cardápio (Apenas Admin) -->
+                        <div id="colunaFormAdmin" class="col-md-4 mb-4 d-none">
+                            <div class="card shadow-sm">
+                                <div class="card-header bg-dark text-white">
+                                    <h5 class="mb-0" id="tituloFormCardapio">Novo Item do Cardápio</h5>
+                                </div>
+                                <div class="card-body">
+                                    <form id="formCardapio">
+                                        <input type="hidden" id="itemId">
+                                        <div class="mb-2">
+                                            <label class="form-label">Nome</label>
+                                            <input type="text" id="itemNome" class="form-control" placeholder="Ex: X-Bacon" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label">Categoria</label>
+                                            <select id="itemCategoria" class="form-select">
+                                                <option value="Lanche">🍔 Lanche</option>
+                                                <option value="Bebida">🥤 Bebida</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label">Descrição</label>
+                                            <textarea id="itemDescricao" class="form-control" rows="2" placeholder="Ingredientes..."></textarea>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label">Preço (R$)</label>
+                                            <input type="number" step="0.01" id="itemPreco" class="form-control" required>
+                                        </div>
+                                        <div class="mb-2">
+                                            <label class="form-label">Quantidade em Estoque</label>
+                                            <input type="number" min="0" id="itemEstoque" class="form-control" value="10" required>
+                                        </div>
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="checkbox" id="itemDisponivel" checked>
+                                            <label class="form-check-label" for="itemDisponivel">Disponível no cardápio</label>
+                                        </div>
+                                        <button type="submit" class="btn btn-danger w-100">Salvar Item</button>
+                                        <button type="button" id="btnCancelarEdicao" class="btn btn-secondary w-100 mt-2 d-none" onclick="limparFormCardapio()">Cancelar Edição</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Coluna Central: Vitrine de Produtos -->
+                        <div id="colunaVitrine" class="col-md-8 mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="mb-0">Cardápio</h4>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn btn-outline-danger active" onclick="filtrarCategoria('Todos', this)">Todos</button>
+                                    <button type="button" class="btn btn-outline-danger" onclick="filtrarCategoria('Lanche', this)">🍔 Lanches</button>
+                                    <button type="button" class="btn btn-outline-danger" onclick="filtrarCategoria('Bebida', this)">🥤 Bebidas</button>
+                                </div>
+                            </div>
+                            <div class="row g-3" id="vitrineProdutos"></div>
+                        </div>
+
+                        <!-- Coluna Direita: Carrinho de Compras (Apenas Cliente) -->
+                        <div id="colunaCarrinho" class="col-md-4 mb-4">
+                            <div class="card shadow-sm border-warning">
+                                <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">🛒 Meu Carrinho</h5>
+                                    <span class="badge bg-dark" id="qtdCarrinhoBadge">0</span>
+                                </div>
+                                <div class="card-body">
+                                    <ul class="list-group list-group-flush mb-3" id="listaCarrinho">
+                                        <li class="list-group-item text-muted text-center">Seu carrinho está vazio.</li>
+                                    </ul>
+                                    <div class="d-flex justify-content-between fw-bold fs-5 mb-3">
+                                        <span>Total Estimado:</span>
+                                        <span id="totalCarrinho">R$ 0,00</span>
+                                    </div>
+                                    <button id="btnFinalizarPedido" class="btn btn-success w-100" onclick="finalizarPedido()" disabled>
+                                        ✅ Finalizar Pedido
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ABA 2: HISTÓRICO DE PEDIDOS -->
+                <div class="tab-pane fade" id="abaHistorico">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white">
+                            <h5 class="mb-0" id="tituloHistorico">Histórico de Pedidos</h5>
+                        </div>
+                        <div class="card-body" id="listaHistorico">
+                            <p class="text-muted">Carregando histórico...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js?v=4"></script>
+</body>
+</html>
