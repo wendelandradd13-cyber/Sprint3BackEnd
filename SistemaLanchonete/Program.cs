@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using SistemaLanchonete.Data;
+using SistemaLanchonete.Repositories;
 using SistemaLanchonete.Services;
 using System.Text;
 
@@ -12,6 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+// Injeção de Dependência dos Repositories
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+builder.Services.AddScoped<ICardapioRepository, CardapioRepository>();
+builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
 
 // Injeção de Dependência dos Services
 builder.Services.AddScoped<TokenService>();

@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SistemaLanchonete.Data;
 using SistemaLanchonete.DTOs;
 using SistemaLanchonete.Models;
+using SistemaLanchonete.Repositories;
 using SistemaLanchonete.Services;
 
 namespace SistemaLanchonete.Controllers
@@ -11,19 +10,20 @@ namespace SistemaLanchonete.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly IUsuarioRepository _usuarioRepository;
         private readonly TokenService _tokenService;
 
-        public AuthController(AppDbContext context, TokenService tokenService)
+        public AuthController(IUsuarioRepository usuarioRepository, TokenService tokenService)
         {
-            _context = context;
+            _usuarioRepository = usuarioRepository;
             _tokenService = tokenService;
         }
 
         [HttpPost("registrar")]
         public async Task<IActionResult> Registrar([FromBody] UsuarioRegistroDTO dto)
         {
-            if (await _context.Usuarios.AnyAsync(u => u.Email == dto.Email))
+            var usuarioExistente = await _usuarioRepository.ObterPorEmailAsync(dto.Email);
+            if (usuarioExistente != null)
                 return BadRequest(new { mensagem = "Este e-mail já está cadastrado." });
 
             var novoUsuario = new Usuario
@@ -34,8 +34,7 @@ namespace SistemaLanchonete.Controllers
                 Perfil = "Cliente"
             };
 
-            await _context.Usuarios.AddAsync(novoUsuario);
-            await _context.SaveChangesAsync();
+            await _usuarioRepository.AdicionarAsync(novoUsuario);
 
             return Ok(new { mensagem = "Usuário registrado com sucesso!" });
         }
@@ -43,10 +42,9 @@ namespace SistemaLanchonete.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login([FromBody] LoginDTO dto)
         {
-            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u =>
-                u.Email == dto.Email && u.Senha == dto.Senha);
+            var usuario = await _usuarioRepository.ObterPorEmailAsync(dto.Email);
 
-            if (usuario == null)
+            if (usuario == null || usuario.Senha != dto.Senha)
                 return Unauthorized(new { mensagem = "E-mail ou senha inválidos." });
 
             var token = _tokenService.GerarToken(usuario);

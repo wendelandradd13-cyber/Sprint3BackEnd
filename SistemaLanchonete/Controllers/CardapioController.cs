@@ -1,8 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SistemaLanchonete.Data;
 using SistemaLanchonete.Models;
+using SistemaLanchonete.Repositories;
 
 namespace SistemaLanchonete.Controllers
 {
@@ -11,17 +10,17 @@ namespace SistemaLanchonete.Controllers
     [Authorize]
     public class CardapioController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly ICardapioRepository _cardapioRepository;
 
-        public CardapioController(AppDbContext context)
+        public CardapioController(ICardapioRepository cardapioRepository)
         {
-            _context = context;
+            _cardapioRepository = cardapioRepository;
         }
 
         [HttpGet]
         public async Task<IActionResult> ListarTodos()
         {
-            var itens = await _context.ItensCardapio.ToListAsync();
+            var itens = await _cardapioRepository.ListarTodosAsync();
             return Ok(itens);
         }
 
@@ -29,8 +28,7 @@ namespace SistemaLanchonete.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Criar([FromBody] ItemCardapio item)
         {
-            await _context.ItensCardapio.AddAsync(item);
-            await _context.SaveChangesAsync();
+            await _cardapioRepository.AdicionarAsync(item);
             return Ok(item);
         }
 
@@ -38,7 +36,7 @@ namespace SistemaLanchonete.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Atualizar(int id, [FromBody] ItemCardapio itemAtualizado)
         {
-            var item = await _context.ItensCardapio.FindAsync(id);
+            var item = await _cardapioRepository.ObterPorIdAsync(id);
             if (item == null)
                 return NotFound(new { mensagem = "Item não encontrado." });
 
@@ -49,7 +47,7 @@ namespace SistemaLanchonete.Controllers
             item.Disponivel = itemAtualizado.Disponivel;
             item.QuantidadeEstoque = itemAtualizado.QuantidadeEstoque;
 
-            await _context.SaveChangesAsync();
+            await _cardapioRepository.AtualizarAsync(item);
             return Ok(item);
         }
 
@@ -57,12 +55,11 @@ namespace SistemaLanchonete.Controllers
         [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Excluir(int id)
         {
-            var item = await _context.ItensCardapio.FindAsync(id);
+            var item = await _cardapioRepository.ObterPorIdAsync(id);
             if (item == null)
                 return NotFound(new { mensagem = "Item não encontrado." });
 
-            _context.ItensCardapio.Remove(item);
-            await _context.SaveChangesAsync();
+            await _cardapioRepository.RemoverAsync(item);
             return Ok(new { mensagem = "Item removido do cardápio." });
         }
     }

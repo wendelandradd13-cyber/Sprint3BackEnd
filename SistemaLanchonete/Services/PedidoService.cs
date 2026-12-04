@@ -1,17 +1,18 @@
-﻿using Microsoft.EntityFrameworkCore;
-using SistemaLanchonete.Data;
-using SistemaLanchonete.DTOs;
+﻿using SistemaLanchonete.DTOs;
 using SistemaLanchonete.Models;
+using SistemaLanchonete.Repositories;
 
 namespace SistemaLanchonete.Services
 {
     public class PedidoService
     {
-        private readonly AppDbContext _context;
+        private readonly IPedidoRepository _pedidoRepository;
+        private readonly ICardapioRepository _cardapioRepository;
 
-        public PedidoService(AppDbContext context)
+        public PedidoService(IPedidoRepository pedidoRepository, ICardapioRepository cardapioRepository)
         {
-            _context = context;
+            _pedidoRepository = pedidoRepository;
+            _cardapioRepository = cardapioRepository;
         }
 
         public async Task<Pedido> CriarPedidoAsync(int usuarioId, CriarPedidoDTO dto)
@@ -33,7 +34,7 @@ namespace SistemaLanchonete.Services
                 if (itemDto.Quantidade <= 0)
                     throw new Exception("A quantidade de cada item deve ser maior que zero.");
 
-                var produto = await _context.ItensCardapio.FindAsync(itemDto.ItemCardapioId);
+                var produto = await _cardapioRepository.ObterPorIdAsync(itemDto.ItemCardapioId);
                 if (produto == null)
                     throw new Exception($"Item do cardápio ID {itemDto.ItemCardapioId} não encontrado.");
 
@@ -44,6 +45,8 @@ namespace SistemaLanchonete.Services
                 produto.QuantidadeEstoque -= itemDto.Quantidade;
                 if (produto.QuantidadeEstoque == 0)
                     produto.Disponivel = false;
+
+                await _cardapioRepository.AtualizarAsync(produto);
 
                 var subtotal = produto.Preco * itemDto.Quantidade;
                 valorTotal += subtotal;
@@ -57,26 +60,14 @@ namespace SistemaLanchonete.Services
             }
 
             pedido.ValorTotal = valorTotal;
-
-            await _context.Pedidos.AddAsync(pedido);
-            await _context.SaveChangesAsync();
+            await _pedidoRepository.AdicionarAsync(pedido);
 
             return pedido;
         }
 
         public async Task<List<Pedido>> ObterHistoricoAsync(int usuarioId, bool isAdmin)
         {
-            var query = _context.Pedidos
-                .Include(p => p.Usuario)
-                .Include(p => p.Itens)
-                    .ThenInclude(i => i.ItemCardapio)
-                .OrderByDescending(p => p.DataPedido)
-                .AsQueryable();
-
-            if (!isAdmin)
-                query = query.Where(p => p.UsuarioId == usuarioId);
-
-            return await query.ToListAsync();
+            return await _pedidoRepository.ObterHistoricoAsync(usuarioId, isAdmin);
         }
     }
 }
